@@ -1,0 +1,4 @@
+# libraries needs to be installed for the project to run
+fastapi
+uvicorn
+requests
