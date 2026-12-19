@@ -1,8 +1,8 @@
 # Forward Deployed Engineer – Coursework
 
-Python and FastAPI exercises from the Forward Deployed Engineer (FDE) course, by Bhanu Prakash C N.
+Python, FastAPI and TypeScript exercises from the Forward Deployed Engineer (FDE) course, by Bhanu Prakash C N.
 
-The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2), validating data with Pydantic and splitting an API into layers (day 3), and then to storing that data in a PostgreSQL database (day 4).
+The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2), validating data with Pydantic and splitting an API into layers (day 3), and then to storing that data in a PostgreSQL database (day 4). Day 5 starts TypeScript, using patient records as the example data.
 
 ## Project structure
 
@@ -24,6 +24,11 @@ day4/                     Layered invoice API, then PostgreSQL
   *.py                    Invoice API that stores invoices in a JSON file
   db/                     Scripts that connect to PostgreSQL and work with the invoices table
   pg/                     The same invoice API, storing invoices in PostgreSQL
+  expenses_api/           Expense claims API on PostgreSQL, loaded from a CSV file
+day5/                     TypeScript basics with patient data
+  src/                    Assignment 1 source (variables and patient objects)
+  Classroom_Assignment_1/ Assignment 1 compiled to JavaScript
+  Classroom_Assignment_2/ Assignment 2: patient records with functions, loops and switch
 requirements.txt          Python packages needed
 ```
 
@@ -223,6 +228,71 @@ Only the storage layer changed: `repository.py` keeps the same five functions bu
 
 GET responses include the `approval` field. The table calls the vendor column `vendor`, and `repository.py` maps it to the model's `vendor_name`, so the API still uses `vendor_name`.
 
+### Expenses API (`expenses_api/`)
+
+A layered API for employee expense claims. The data starts as a CSV file, is cleaned into JSON, then loaded into PostgreSQL:
+
+```
+data/expenses.csv  --load_csv.py-->  data/expenses.json  --seed_db.py-->  expenses table
+```
+
+| File | Role |
+|---|---|
+| `load_csv.py` | Reads `expenses.csv` and writes the clean rows to `expenses.json`, skipping a row whose amount isn't a number, isn't above 0, or whose ID is a duplicate |
+| `seed_db.py` | Clears the `expenses` table and inserts every row from `expenses.json` in one transaction, so running it twice leaves no duplicates |
+| `main.py` | FastAPI endpoints, with no SQL or business rules |
+| `service.py` | Business rules: each claim's approval and the summary totals |
+| `repository.py` | The only file that runs SQL, always with `%s` placeholders |
+| `database.py` | Opens the PostgreSQL connection, reading `DATABASE_URL` from `.env` |
+| `models.py` | Pydantic models; `amount` must be above 0 |
+| `data/schema.sql` | Creates the `expenses` table |
+| `ANSWERS.md` | Verification of each step, run against the database |
+
+Endpoints:
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/expenses` | Every claim with its approval |
+| GET | `/expenses/{id}` | One claim, or 404 |
+| POST | `/expenses` | Adds a claim, or 400 if the ID already exists |
+| DELETE | `/expenses/{id}` | Deletes a claim, or 404 |
+| GET | `/summary` | Total claims and amount, the count for each approval, and the total for each category |
+
+Approval rules (the first that matches wins). They differ from the invoice rules above:
+
+| Rule (checked in order) | Approval |
+|---|---|
+| No employee name | `INVALID` |
+| Amount above 50,000 | `FINANCE_REVIEW` |
+| Amount 10,000 or more | `MANAGER_REVIEW` |
+| Category `EQUIPMENT` and amount 5,000 or more | `MANAGER_REVIEW` |
+| Anything else | `AUTO_APPROVE` |
+
+## Day 5: TypeScript basics
+
+Day 5 is a Node.js project. TypeScript is compiled with `tsc` and the JavaScript output is run with Node.
+
+### Assignment 1 (`src/`)
+
+| File | Topic |
+|---|---|
+| `variables.ts` | Typed variables for patient data (`string`, `number`, `boolean`, `null`), printing `typeof` for each |
+| `patients.ts` | `Patient` and `Address` interfaces, a single patient object and an array of patients printed as a table |
+
+The compiled JavaScript is also kept in `Classroom_Assignment_1/`.
+
+### Assignment 2: patient records (`Classroom_Assignment_2/`)
+
+[`patientRecords.ts`](day5/Classroom_Assignment_2/patientRecords.ts) manages a list of patients:
+
+| Part | What it does |
+|---|---|
+| Interfaces | `Patient` has `patientId`, `name`, `age` and a nested `medicalHistory` with `type` (string), `fromWhen` (Date) and `familyHistory` (boolean) |
+| `addPatient()` | Adds a patient to the array, skipping a duplicate ID |
+| `displayPatients()` | Prints every patient with a `for` loop, and uses `if` to flag anyone over 60 as a senior citizen |
+| `categorizePatients()` | Uses `switch` to group patients under Diabetes, Hypertension, None or Other |
+| `addPatientsInteractively()` | Optional: a `while` loop that asks for patients one at a time until you answer "n", rejecting a missing name, a non-whole-number age or a bad date |
+
 ## Running the code
 
 1. Create and activate a virtual environment, then install the packages:
@@ -287,6 +357,28 @@ GET responses include the `approval` field. The table calls the vendor column `v
       uvicorn main:app --reload
       ```
 
+   e. To run the expenses API, create an `expensedb` database and its table, copy `.env.example` to `.env` and put your password in it, then load the data and start the API:
+
+      ```powershell
+      cd day4\expenses_api
+      psql -U postgres -c "CREATE DATABASE expensedb"
+      psql -U postgres -d expensedb -f data/schema.sql
+      copy .env.example .env      # then put your password in .env
+      python load_csv.py
+      python seed_db.py
+      uvicorn main:app --reload
+      ```
+
+5. Day 5 needs [Node.js](https://nodejs.org/). Install the packages once, then run an assignment from the `day5` folder:
+
+   ```powershell
+   cd day5
+   npm install
+   npm start                              # Assignment 1: variables and patients
+   npm run assignment2                    # Assignment 2 with sample patients
+   npm run assignment2 -- --interactive   # Assignment 2, adding your own patients first
+   ```
+
 ## Tech stack
 
 - Python 3
@@ -295,3 +387,4 @@ GET responses include the `approval` field. The table calls the vendor column `v
 - Requests for calling external APIs
 - PostgreSQL, with psycopg 3 as the Python driver
 - python-dotenv for reading settings from `.env` files
+- TypeScript on Node.js (day 5)

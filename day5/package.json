@@ -1,0 +1,17 @@
+{
+  "name": "day5",
+  "version": "1.0.0",
+  "description": "Day 5 - TypeScript basics: healthcare patient data",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "variables": "tsc && node Classroom_Assignment_1/variables.js",
+    "patients": "tsc && node Classroom_Assignment_1/patients.js",
+    "assignment2": "tsc -p Classroom_Assignment_2 && node Classroom_Assignment_2/dist/patientRecords.js",
+    "start":"tsc && node Classroom_Assignment_1/variables.js && node Classroom_Assignment_1/patients.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
