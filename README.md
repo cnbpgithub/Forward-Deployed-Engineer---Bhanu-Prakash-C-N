@@ -24,7 +24,6 @@ day4/                     Layered invoice API, then PostgreSQL
   *.py                    Invoice API that stores invoices in a JSON file
   db/                     Scripts that connect to PostgreSQL and work with the invoices table
   pg/                     The same invoice API, storing invoices in PostgreSQL
-  Classroom_Assignment_*  Assignment steps
 requirements.txt          Python packages needed
 ```
 
