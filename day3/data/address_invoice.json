@@ -1,0 +1,134 @@
+[
+    {
+        "invoice_id": "INV-101",
+        "vendor_name": "ABC Ltd",
+        "amount": "85000",
+        "status": "PENDING",
+        "address": {
+            "street": "123 Main St",
+            "city": "New York",
+            "state": "NY",
+            "zip": "10001"
+        }
+    },
+    {
+        "invoice_id": "INV-102",
+        "vendor_name": "XYZ Corp",
+        "amount": "142500",
+        "status": "PENDING",
+        "address": {
+            "street": "456 Oak Ave",
+            "city": "Los Angeles",
+            "state": "CA",
+            "zip": "90210"
+        }
+    },
+    {
+        "invoice_id": "INV-103",
+        "vendor_name": "Delta Ltd",
+        "amount": "18000",
+        "status": "PAID",
+        "address": {
+            "street": "789 Pine Rd",
+            "city": "Chicago",
+            "state": "IL",
+            "zip": "60601"
+        }
+    },
+    {
+        "invoice_id": "INV-104",
+        "vendor_name": "Nova Inc",
+        "amount": "550000",
+        "status": "PENDING",
+        "address": {
+            "street": "321 Elm St",
+            "city": "Houston",
+            "state": "TX",
+            "zip": "77001"
+        }
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "Charlie Traders",
+        "amount": "70000",
+        "status": "APPROVED",
+        "address": {
+            "street": "654 Maple Dr",
+            "city": "Phoenix",
+            "state": "AZ",
+            "zip": "85001"
+        }
+    },
+    {
+        "invoice_id": "INV-106",
+        "vendor_name": "Jack Supplies",
+        "amount": "90000",
+        "status": "PENDING",
+        "address": {
+            "street": "987 Cedar Ln",
+            "city": "Seattle",
+            "state": "WA",
+            "zip": "98101"
+        }
+    },
+    {
+        "invoice_id": "INV-107",
+        "vendor_name": "Peter & Sons",
+        "amount": "24000",
+        "status": "PAID",
+        "address": {
+            "street": "147 Birch Blvd",
+            "city": "Miami",
+            "state": "FL",
+            "zip": "33101"
+        }
+    },
+    {
+        "invoice_id": "INV-108",
+        "vendor_name": "Ray Electronics",
+        "amount": "30000",
+        "status": "PENDING",
+        "address": {
+            "street": "258 Spruce Way",
+            "city": "Denver",
+            "state": "CO",
+            "zip": "80201"
+        }
+    },
+    {
+        "invoice_id": "INV-109",
+        "vendor_name": "Luke Logistics",
+        "amount": "100000",
+        "status": "REJECTED",
+        "address": {
+            "street": "369 Walnut St",
+            "city": "Boston",
+            "state": "MA",
+            "zip": "02101"
+        }
+    },
+    {
+        "invoice_id": "INV-110",
+        "vendor_name": "Claire Industries",
+        "amount": "700000",
+        "status": "PENDING",
+        "address": {
+            "street": "741 Ash Ct",
+            "city": "Atlanta",
+            "state": "GA",
+            "zip": "30301"
+        }
+    },
+    {
+        "invoice_id": "INV-111",
+        "vendor_name": "Peenya",
+        "amount": "30000",
+        "status": "PENDING",
+        "address": {
+            "street": "2nd street",
+            "city": "Bengaluru",
+            "state": "KA",
+            "zip": "56012"
+        }
+    }
+]

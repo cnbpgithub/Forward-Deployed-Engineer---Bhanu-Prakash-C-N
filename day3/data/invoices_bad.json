@@ -1,0 +1,92 @@
+[
+    {
+        "invoice_id": "INV-101",
+        "vendor_name": "ABC Ltd",
+        "amount": 85000,
+        "status": "PENDING"
+    },
+    {
+        "invoice_id": "INV-102",
+        "vendor_name": "XYZ Corp",
+        "amount": "1,42,500",
+        "status": "PENDING"
+    },
+    {
+        "invoice_id": "INV-103",
+        "vendor_name": "Delta Ltd",
+        "amount": null,
+        "status": "PAID"
+    },
+    {
+        "invoice_id": "INV-104",
+        "vendor_name": "Nova Inc",
+        "amount": "five lakh",
+        "status": "PENDING"
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "Charlie",
+        "amount": "₹ 75000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "Charlie",
+        "amount": "70000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "Charlie",
+        "amount": "70000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-105",
+        "vendor_name": "Charlie",
+        "amount": "70000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-107",
+        "vendor_name": "Jack",
+        "amount": "90000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-108",
+        "vendor_name": "Peter",
+        "amount": "60000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-110",
+        "vendor_name": "Ray",
+        "amount": "30000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-111",
+        "vendor_name": "Luke",
+        "amount": "10000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-111",
+        "vendor_name": "Luke",
+        "amount": "10000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-112",
+        "vendor_name": "Marry",
+        "amount": "500000",
+        "status": null
+    },
+    {
+        "invoice_id": "INV-113",
+        "vendor_name": "Charlie",
+        "amount": "700000",
+        "status": null
+    }
+]
