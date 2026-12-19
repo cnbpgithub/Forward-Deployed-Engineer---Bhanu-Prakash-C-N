@@ -2,7 +2,7 @@
 
 Python and FastAPI exercises from the Forward Deployed Engineer (FDE) course, by Bhanu Prakash C N.
 
-The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2).
+The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2), and then to storing that data in a PostgreSQL database (day 4).
 
 ## Project structure
 
@@ -14,6 +14,12 @@ day2/                     CSV files, exceptions, HTTP requests and FastAPI
   activity_2/             Inventory Management API (complete app)
   hmwrk_*.py              Homework: one endpoint per file
   Classroom_Assignment_*  In-class exercises
+day4/                     Layered invoice API, then PostgreSQL
+  data/                   Sample invoice data (JSON)
+  *.py                    Invoice API that stores invoices in a JSON file
+  db/                     Scripts that connect to PostgreSQL and work with the invoices table
+  pg/                     The same invoice API, storing invoices in PostgreSQL
+  Classroom_Assignment_*  Assignment steps
 requirements.txt          Python packages needed
 ```
 
@@ -96,6 +102,74 @@ Both activity apps:
 
 The lock only works inside one server process. A production system would use a database such as PostgreSQL or SQLite, which handles concurrent writes with transactions.
 
+## Day 4: Layered API and PostgreSQL
+
+### Invoice API with layers (JSON storage)
+
+The files directly in `day4/` split the invoice API into layers, so each file has one job:
+
+```
+main.py  -->  service.py  -->  repository.py  -->  data/invoices.json
+```
+
+| File | Job |
+|---|---|
+| `main.py` | FastAPI endpoints: turns requests into service calls and errors into status codes |
+| `models.py` | The `Invoice` Pydantic model: `invoice_id`, `vendor_name`, `amount` (above 0), `status` (default `PENDING`) |
+| `service.py` | Business rules, such as rejecting a duplicate `invoice_id` |
+| `repository.py` | Reads and writes `data/invoices.json` |
+
+| Method | Endpoint | What it does |
+|---|---|---|
+| GET | `/invoices` | List all invoices |
+| GET | `/invoices/{invoice_id}` | One invoice, or 404 |
+| POST | `/invoices` | Create an invoice: 201, or 409 if the ID is taken |
+| PUT | `/invoices/{invoice_id}` | Replace an invoice: 404 if missing, 400 if the body's ID doesn't match the URL |
+| DELETE | `/invoices/{invoice_id}` | Delete an invoice, or 404 |
+
+### Working with PostgreSQL (`db/`)
+
+These scripts use [psycopg](https://www.psycopg.org/psycopg3/) to work with an `invoices` table in a local PostgreSQL database. They read the connection string from `db/.env`.
+
+| File | What it does |
+|---|---|
+| `setup.sql` | One-time setup: creates the `fde_user` login, the `fde_db` database and the `invoices` table |
+| `connect.py` | Connects to the database |
+| `load_invoices.py` | Loads `data/invoices.json` into the table: skips rows without a valid amount, ignores duplicate IDs and works out each invoice's approval |
+| `query.py` | Prints every invoice in the table |
+| `insert.py` | Inserts one new invoice into the table and `invoices.json`, with a clear message if the ID already exists |
+
+The `invoices` table:
+
+| Column | Type | Rule |
+|---|---|---|
+| `invoice_id` | VARCHAR(20) | Primary key |
+| `vendor` | VARCHAR(100) | |
+| `amount` | NUMERIC(12, 2) | Required, above 0 |
+| `status` | VARCHAR(20) | Defaults to `PENDING` |
+| `approval` | VARCHAR(30) | Required |
+
+### Invoice API on PostgreSQL (`pg/`)
+
+The same API as above, with the same endpoints, but invoices are stored in the PostgreSQL table instead of the JSON file:
+
+```
+main.py  -->  services.py  -->  repository.py  -->  database.py  -->  PostgreSQL
+```
+
+Only the storage layer changed: `repository.py` keeps the same five functions but runs SQL instead of reading and writing JSON, and the new `database.py` opens the connection with `get_connection()`. `main.py` and `models.py` are unchanged.
+
+`services.py` also decides each invoice's approval when it is created or updated:
+
+| Rule (checked in order) | Approval |
+|---|---|
+| No vendor | `INVALID` |
+| Amount above 100,000 | `FINANCE_REVIEW` |
+| Amount 25,000 or more | `MANAGER_REVIEW` |
+| Anything else | `STANDARD` |
+
+GET responses include the `approval` field. The table calls the vendor column `vendor`, and `repository.py` maps it to the model's `vendor_name`, so the API still uses `vendor_name`.
+
 ## Running the code
 
 1. Create and activate a virtual environment, then install the packages:
@@ -124,9 +198,40 @@ The lock only works inside one server process. A production system would use a d
 
    To run a single homework or classroom file instead, start it from `day2`, for example `uvicorn hmwrk_get_products:app --reload`.
 
+4. Day 4 needs a local PostgreSQL server.
+
+   a. Create `day4/db/.env` and `day4/pg/.env` with your connection string. These files are not committed, because they contain a password:
+
+      ```
+      DATABASE_URL=postgresql://fde_user:<password>@localhost:5432/fde_db
+      ```
+
+   b. In `day4/db/setup.sql`, replace `CHANGE_ME` with the same password, then run it as the `postgres` superuser:
+
+      ```powershell
+      cd day4\db
+      psql -U postgres -p 5432 -f setup.sql
+      ```
+
+   c. Load the sample invoices and check them:
+
+      ```powershell
+      python load_invoices.py
+      python query.py
+      ```
+
+   d. Run the PostgreSQL version of the API:
+
+      ```powershell
+      cd ..\pg
+      uvicorn main:app --reload
+      ```
+
 ## Tech stack
 
 - Python 3
 - [FastAPI](https://fastapi.tiangolo.com/) and Pydantic for the APIs
 - Uvicorn as the server
 - Requests for calling external APIs
+- PostgreSQL, with psycopg 3 as the Python driver
+- python-dotenv for reading settings from `.env` files
