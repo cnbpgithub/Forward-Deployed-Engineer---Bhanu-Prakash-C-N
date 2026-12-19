@@ -2,7 +2,7 @@
 
 Python and FastAPI exercises from the Forward Deployed Engineer (FDE) course, by Bhanu Prakash C N.
 
-The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2), and then to storing that data in a PostgreSQL database (day 4).
+The work moves from Python basics (day 1) to reading CSV files, calling APIs and building REST APIs with FastAPI that store their data in CSV files (day 2), validating data with Pydantic and splitting an API into layers (day 3), and then to storing that data in a PostgreSQL database (day 4).
 
 ## Project structure
 
@@ -14,6 +14,11 @@ day2/                     CSV files, exceptions, HTTP requests and FastAPI
   activity_2/             Inventory Management API (complete app)
   hmwrk_*.py              Homework: one endpoint per file
   Classroom_Assignment_*  In-class exercises
+day3/                     JSON files, Pydantic validation and layered APIs
+  data/                   Sample invoice data (JSON and CSV, including deliberately bad data)
+  service_api_*/          APIs with the business rules moved into service.py
+  invoice*_api_*/         APIs split into main, service and repository layers
+  ANSWERS.md              Answers to the questions about the layered design
 day4/                     Layered invoice API, then PostgreSQL
   data/                   Sample invoice data (JSON)
   *.py                    Invoice API that stores invoices in a JSON file
@@ -101,6 +106,55 @@ Both activity apps:
 - Use a lock so that two requests never change the CSV at the same time.
 
 The lock only works inside one server process. A production system would use a database such as PostgreSQL or SQLite, which handles concurrent writes with transactions.
+
+## Day 3: JSON, Pydantic and layered APIs
+
+### Scripts
+
+| File | Topic |
+|---|---|
+| `Classroom_Assignment_1.py` | Converting the invoice CSV to JSON, reading it in reverse, and seeing the errors bad values cause |
+| `Classroom_Assignment_2.py` | A Pydantic model for a product listing, tested against good and bad data (negative, zero, missing and out-of-range values) |
+| `bad_data.py` | How the Pydantic `Invoice` model rejects bad invoices, such as a negative amount or `"five lakh"` |
+| `pyndatic_model.py` | A nested model: an `Invoice` with an `Address` |
+
+### Business rules in a service layer
+
+Each of these apps moves the business rules out of `main.py` into `service.py`, so the endpoint only handles the request and the response.
+
+| Folder | Endpoint | What it does |
+|---|---|---|
+| `service_api_get/` | `POST /approve-invoice/` | Returns an invoice's approval: `STANDARD`, `MANAGER_REVIEW` or `FINANCE_REVIEW` |
+| `service_api_get_address/` | `GET /invoices/{invoice_id}/address` | Returns an invoice's address: 400 for a badly formed ID, 404 if not found, 500 if the stored address is invalid |
+| `service_api_create_invoice/` | `POST /invoices` | Creates an invoice with an address: 201, 409 for a duplicate ID, 400 if a rule is broken |
+
+The address apps use `data/address_invoice.json` and check that IDs look like `INV-101`, states are two capital letters and ZIP codes are five digits. A new invoice must start as `PENDING`.
+
+### Layered invoice APIs
+
+These apps split the API into three layers:
+
+- `main.py` (the waiter) handles requests and responses, and never opens a file.
+- `service.py` (the chef) holds the business rules, with no file access and no FastAPI.
+- `repository.py` (the storekeeper) is the only file that reads and writes `data/newinvoices.json`.
+
+| Folder | Endpoints |
+|---|---|
+| `invoices_api_get/` | `GET /invoices`: every invoice with its approval |
+| `invoice_api_get/` | `GET /invoices`, optionally filtered with `?approval=`; `GET /summary`: number of invoices per approval; `GET /invoices/{invoice_id}`: just the approval as plain text |
+| `invoices_api_create/` | `POST /invoices`: 201, or 409 for a duplicate ID. New invoices always start as `PENDING` |
+| `invoice_api_delete/` | All of the above plus `DELETE /invoices/{invoice_id}`: 200, or 404 if not found |
+
+Approval rules, checked in order:
+
+| Rule | Approval |
+|---|---|
+| No vendor | `INVALID` |
+| Amount above 100,000 | `FINANCE_REVIEW` |
+| Amount 25,000 or more | `MANAGER_REVIEW` |
+| Anything else | `STANDARD` |
+
+[`ANSWERS.md`](day3/ANSWERS.md) explains the design: why `main.py` never opens files, why only `repository.py` would change if the JSON file became a database, and why the missing-vendor rule belongs in `service.py` rather than the model.
 
 ## Day 4: Layered API and PostgreSQL
 
@@ -197,6 +251,13 @@ GET responses include the `approval` field. The table calls the vendor column `v
    Then open http://127.0.0.1:8000/docs to try the endpoints in your browser.
 
    To run a single homework or classroom file instead, start it from `day2`, for example `uvicorn hmwrk_get_products:app --reload`.
+
+   Day 3 apps are started from their own folder, for example:
+
+   ```powershell
+   cd day3\invoice_api_delete
+   uvicorn main:app --reload
+   ```
 
 4. Day 4 needs a local PostgreSQL server.
 
