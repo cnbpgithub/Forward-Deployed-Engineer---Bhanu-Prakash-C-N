@@ -8,7 +8,8 @@
     "variables": "tsc && node Classroom_Assignment_1/variables.js",
     "patients": "tsc && node Classroom_Assignment_1/patients.js",
     "assignment2": "tsc -p Classroom_Assignment_2 && node Classroom_Assignment_2/dist/patientRecords.js",
-    "start": "tsc && node Classroom_Assignment_1/variables.js && node Classroom_Assignment_1/patients.js"
+    "start": "tsc && node Classroom_Assignment_1/variables.js && node Classroom_Assignment_1/patients.js",
+    "assignment3": "tsc -p Classroom_Assignment_3 && node Classroom_Assignment_3/dist/invoices.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
