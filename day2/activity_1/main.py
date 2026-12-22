@@ -21,6 +21,11 @@ Business rules
   5. A PATCH that changes course checks the existing or newly sent fee_paid
      against the NEW course fee.
   6. A new enrollment always starts with status Active.
+  7. status must be one of Active, Completed or Cancelled (400 otherwise).
+  8. An enrollment can be Completed only when the full course fee is paid
+     (fee_paid == course fee, 400 otherwise).
+  9. Completed and Cancelled are final: such an enrollment can no longer be
+     changed by PUT or PATCH (409 Conflict).
 
 CSV handling
   - The CSV is created with its header on startup if it does not exist
@@ -64,6 +69,12 @@ COURSE_FEES = {
     'Playwright': 15000,
     'FDE': 30000,
 }
+
+# Every status an enrollment can have (rule 7)
+STATUSES = ['Active', 'Completed', 'Cancelled']
+
+# Statuses that close an enrollment: it cannot be changed anymore (rule 9)
+FINAL_STATUSES = ['Completed', 'Cancelled']
 
 # One lock for every CSV read and write.
 # RLock (re-entrant) lets an endpoint hold the lock for its whole
@@ -202,19 +213,24 @@ def update_enrollment(enrollment_id: int, updated: EnrollmentUpdate):
         enrollments = read_csv_file()
         found = find_enrollment(enrollments, enrollment_id)
 
-        # Step 2: check the business rules (422 / 400 / 409)
+        # Step 2: a Completed or Cancelled enrollment cannot be changed (rule 9)
+        check_not_closed(found)
+
+        # Step 3: check the business rules (422 / 400 / 409)
         validate_fields(updated.model_dump())
         course = check_course_and_fee(updated.course, updated.fee_paid)
+        status = check_status(updated.status)
+        check_completed_fee(status, course, updated.fee_paid)
         check_email_is_free(enrollments, updated.email, ignore_id=enrollment_id)
 
-        # Step 3: replace every editable field (enrollment_id stays the same)
+        # Step 4: replace every editable field (enrollment_id stays the same)
         found['student_name'] = updated.student_name.strip()
         found['email'] = updated.email.strip()
         found['course'] = course
         found['fee_paid'] = str(updated.fee_paid)
-        found['status'] = updated.status.strip()
+        found['status'] = status
 
-        # Step 4: save and return the updated record
+        # Step 5: save and return the updated record
         write_csv_file(enrollments)
 
     return to_response(found)
@@ -234,19 +250,27 @@ def patch_enrollment(enrollment_id: int, patch: EnrollmentPatch):
         enrollments = read_csv_file()
         found = find_enrollment(enrollments, enrollment_id)
 
-        # Step 3: check the business rules on the sent fields (422 / 409)
+        # Step 3: a Completed or Cancelled enrollment cannot be changed (rule 9)
+        check_not_closed(found)
+
+        # Step 4: check the business rules on the sent fields (422 / 409)
         validate_fields(changes)
         if 'email' in changes:
             check_email_is_free(enrollments, changes['email'], ignore_id=enrollment_id)
 
-        # Step 4: fee_paid must fit the course fee (rules 3, 4, 5).
+        # Step 5: fee_paid must fit the course fee (rules 3, 4, 5).
         # Use the new value if it was sent, otherwise the existing value,
         # so a course change is checked against the NEW course fee.
         final_course = changes.get('course', found['course'])
         final_fee_paid = changes.get('fee_paid', int(found['fee_paid']))
         course = check_course_and_fee(final_course, final_fee_paid)
 
-        # Step 5: update only the fields that were sent
+        # Step 6: status rules (rules 7, 8), again with the final values,
+        # so {"status": "Completed"} alone is checked against the saved fee_paid
+        final_status = check_status(changes.get('status', found['status']))
+        check_completed_fee(final_status, course, final_fee_paid)
+
+        # Step 7: update only the fields that were sent
         if 'student_name' in changes:
             found['student_name'] = changes['student_name'].strip()
         if 'email' in changes:
@@ -256,9 +280,9 @@ def patch_enrollment(enrollment_id: int, patch: EnrollmentPatch):
         if 'fee_paid' in changes:
             found['fee_paid'] = str(changes['fee_paid'])
         if 'status' in changes:
-            found['status'] = changes['status'].strip()
+            found['status'] = final_status
 
-        # Step 6: save and return the updated record
+        # Step 8: save and return the updated record
         write_csv_file(enrollments)
 
     return to_response(found)
@@ -340,6 +364,40 @@ def check_course_and_fee(course, fee_paid):
         )
 
     return course_name
+
+
+# Rule 7: status must be one of STATUSES.
+# Returns the status as written in STATUSES, so "completed" is saved as "Completed".
+def check_status(status):
+    for known in STATUSES:
+        if known.lower() == status.strip().lower():
+            return known
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unknown status {status}. Allowed statuses: {', '.join(STATUSES)}"
+    )
+
+
+# Rule 8: Completed only when the full course fee is paid
+def check_completed_fee(status, course, fee_paid):
+    course_fee = COURSE_FEES[course]
+    if status == 'Completed' and fee_paid != course_fee:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Enrollment can be Completed only when the full {course} fee {course_fee} is paid (fee_paid is {fee_paid})"
+        )
+
+
+# Rule 9: a Completed or Cancelled enrollment is closed and cannot be changed
+def check_not_closed(enrollment):
+    # compare ignoring case, in case a row was typed into the CSV by hand
+    final_statuses = [status.lower() for status in FINAL_STATUSES]
+    if enrollment['status'].strip().lower() in final_statuses:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Enrollment {enrollment['enrollment_id']} is {enrollment['status']} and cannot be changed"
+        )
 
 
 # Convert a CSV row (all strings) into proper Python types for the API response

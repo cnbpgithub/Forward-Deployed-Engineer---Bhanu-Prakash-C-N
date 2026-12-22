@@ -73,6 +73,9 @@ Business rules:
 - Email must be unique (case-insensitive).
 - The course must be one of FastAPI (fee 10,000), Playwright (15,000) or FDE (30,000), and `fee_paid` must be between 0 and that course's fee.
 - New enrollments start with status `Active`.
+- Status must be `Active`, `Completed` or `Cancelled` (otherwise 400).
+- An enrollment can be `Completed` only when the full course fee is paid (otherwise 400).
+- `Completed` and `Cancelled` are final: PUT or PATCH on such an enrollment returns 409.
 
 ### Activity 2: Inventory Management API
 
