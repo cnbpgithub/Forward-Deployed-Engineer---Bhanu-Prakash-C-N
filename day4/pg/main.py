@@ -1,10 +1,20 @@
 #  main  -->    services.py  -->  repository.py  -->  invoices table (PostgreSQL)
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from services import get_invoice, get_invoices, create_invoice, update_invoice, delete_invoice
 from models import Invoice
 
 app = FastAPI()
+
+# CORS: let the browser page (day6/Classroom_Assignment_3/index.html), which runs on a
+# different origin, call this API. Without it the browser blocks the fetch() responses.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/invoices")
 async def get_invoices_endpoint():
